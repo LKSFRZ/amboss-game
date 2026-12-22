@@ -2972,7 +2972,7 @@ function startHtml() {
   const pic = (i, text) => figs[i] ? `<figure class="dia">${figs[i].querySelector("svg").outerHTML}<figcaption>${text}</figcaption></figure>` : "";
   const saved = Play.saved(), more = game.bots.filter(b => !["custom", "random"].includes(b[0]) && !Start.OPPONENTS.some(o => o[0] === b[0]));
   return `${defs ? defs.outerHTML : ""}<h1>${esc(game.name)}</h1>
-<p>A two-player game of custodial capture and territory.</p>
+<p>A territory game with custodial capture.</p>
 <div class="start-play">
   <label>Opponent <select id="st-opp">${Start.OPPONENTS.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}<optgroup label="More bots">${more.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</optgroup></select></label>
   <label>You play <select id="st-color"><option value="0">White (you begin)</option><option value="1">Black</option></select></label>
