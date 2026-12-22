@@ -1722,6 +1722,7 @@ const Suggest = {
     if (key !== this.key) {
       this.stop();
       this.key = key;
+      this.failed = false;                          // another position: try again
       this.now = key && this.cache.get(key) || null;
       if (key && !this.now) this.timer = setTimeout(() => this.start(), 150);   // not while stepping quickly
     }
@@ -1739,19 +1740,21 @@ const Suggest = {
     if (this.busy) { this.worker.terminate(); this.worker = null; this.busy = false; }
   },
   start() {
-    const id = ++this.id, key = this.key;
+    const id = ++this.id, key = this.key, ops = boardOps;
     try {
       if (!this.worker) {
         this.worker = new Worker(URL.createObjectURL(new Blob([$("worker-src").textContent], { type: "text/javascript" })));
         this.worker.postMessage({ type: "init", module: this.module, seed: 1 });
       }
     } catch (err) { this.failed = true; this.text(); return; }
-    const w = this.worker;
+    const w = this.worker, go = () => w.postMessage({ type: "suggest", id, ms: this.MS, ops });
     w.onerror = () => { if (w === this.worker) { this.stop(); this.failed = true; this.text(); } };
     w.onmessage = e => {
       const m = e.data;
       if (m.type === "failed") { w.onerror(); return; }
-      if (m.id !== id || id !== this.id || m.type === "ready") return;
+      // Ask only when the engine is loaded: earlier questions would find no engine.
+      if (m.type === "ready") { w.ready = true; if (id === this.id) go(); return; }
+      if (m.id !== id || id !== this.id) return;
       if (m.type === "result") this.busy = false;
       if (m.turn === 0xffffffff) return;
       this.now = { turn: decode(m.turn), score: m.score, depth: m.depth, done: m.type === "result" };
@@ -1763,7 +1766,7 @@ const Suggest = {
       drawOverlay();
     };
     this.busy = true;
-    w.postMessage({ type: "suggest", id, ms: this.MS, ops: boardOps });
+    if (w.ready) go();
   },
   text() {
     const n = this.now;
