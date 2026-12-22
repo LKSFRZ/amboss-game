@@ -2974,7 +2974,7 @@ function startHtml() {
   return `${defs ? defs.outerHTML : ""}<h1>${esc(game.name)}</h1>
 <p>A territory game with custodial capture.</p>
 <div class="start-play">
-  <label>Opponent <select id="st-opp">${Start.opponents().map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select></label>
+  <label>Opponent <select id="st-opp">${Start.opponents().map(group => group.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")).join("<hr>")}</select></label>
   <label>You play <select id="st-color"><option value="0">White (you begin)</option><option value="1">Black</option></select></label>
   <button class="primary" id="st-play">Play</button>
   <div class="row"><label><input type="checkbox" id="st-clock"> Clock</label>
@@ -2999,17 +2999,18 @@ ${PUZZLES.length ? `<li><a href="#puzzles">Puzzles</a> – ${PUZZLES.length} pos
 </ul>`;
 }
 const Start = {
-  /** Every bot from the weakest to the strongest (GAMES lists them the other way round),
-   *  then two people at one screen. */
+  /** The opponents in groups (a line between them): another person, the named weak bots, the
+   *  strong bots – the bots from weakest to strongest (GAMES lists them the other way round). */
   opponents() {
     const bots = game.bots.filter(([id]) => !["custom", "random", "nn0"].includes(id)).map(([id, label]) => [id, label]).reverse();
-    return [...bots, ["human", "Another person (same screen)"]];
+    const weak = ([id]) => NAMED_BOTS.includes(id);
+    return [[["human", "Another person (same screen)"]], bots.filter(weak), bots.filter(b => !weak(b))];
   },
   KEY: "amboss-play-settings",
   enter() {
     let v = {};
     try { v = JSON.parse(load(this.KEY) || "{}") || {}; } catch (e) { /* defaults */ }
-    if (v.opp) $("st-opp").value = v.opp;
+    $("st-opp").value = v.opp || "publius";        // newcomers meet the easiest bot first
     if (!$("st-opp").value) $("st-opp").value = "publius";
     $("st-color").value = v.color === 1 ? "1" : "0";
     $("st-clock").checked = !!v.clock;
